@@ -16,9 +16,9 @@ jobs:
       - run: docker build -t trip-demo .
       - name: Check readiness, prediction and input validation
         run: |
-          set -eu
+          set -euo pipefail
           docker run -d --name trip -p 127.0.0.1:8000:8000 trip-demo
           trap 'docker logs trip; docker rm -f trip' EXIT
-          curl -fsS --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/health | jq -e '.ready == true'
+          curl -fsS --retry 20 --retry-all-errors --max-time 4 --retry-delay 2 http://127.0.0.1:8000/health | jq -e '.ready == true'
           curl -fsS --json '{"distance":8}' http://127.0.0.1:8000/predict | jq -e '.minutes > 25.999 and .minutes < 26.001'
           test "$(curl -sS -o /dev/null -w '%{http_code}' --json '{"distance":-1}' http://127.0.0.1:8000/predict)" = 422
