@@ -1,7 +1,7 @@
 name: Verify travel time container
 on:
   push:
-    paths: [Dockerfile, practical.py, .github/workflows/docker-smoke.yml]
+    paths: [Dockerfile, practical.py, test_model_api.py, .github/workflows/docker-smoke.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,6 +14,9 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t trip-demo .
+      - name: Test API lifecycle inside the built image
+        run: |
+          docker run --rm --network none -v "$PWD/test_model_api.py:/app/test_model_api.py:ro" trip-demo python -m unittest -v test_model_api
       - name: Check readiness, prediction and input validation
         run: |
           set -euo pipefail
