@@ -34,9 +34,21 @@ if __name__ == '__main__' and ('ui' in sys.argv or __import__('streamlit').runti
     st.title('Synthetic travel time')
     km = st.number_input('Distance in km',0.,100.,5.)
     if st.button('Estimate'):
-        response = httpx.post('http://127.0.0.1:8000/predict',json={'distance':km},trust_env=False)
-        response.raise_for_status()
-        st.metric('Minutes',round(response.json()['minutes'],1))
+        try:
+            response = httpx.post('http://127.0.0.1:8000/predict',
+                                  json={'distance': km}, trust_env=False, timeout=5)
+            response.raise_for_status()
+        except httpx.TimeoutException:
+            st.error('The API timed out. Try again in a moment.')
+        except httpx.RequestError:
+            st.error('Could not connect to the API. Run python -m uvicorn practical:app.')
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 503:
+                st.error('Model unavailable. Run python practical.py to train it, then retry.')
+            else:
+                st.error(f'Prediction failed (HTTP {exc.response.status_code}).')
+        else:
+            st.metric('Minutes', round(response.json()['minutes'], 1))
 elif __name__ == '__main__':
     from fastapi.testclient import TestClient
     model = LinearRegression().fit([[0],[5],[10],[15]],[10,20,30,40])
