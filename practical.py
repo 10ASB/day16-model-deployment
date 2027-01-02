@@ -13,7 +13,7 @@ path = Path(__file__).with_name('demo.joblib')
 app = FastAPI(title='Synthetic travel time estimator')
 
 class Trip(BaseModel):
-    distance: float = Field(ge=0,le=100)
+    distance: float = Field(ge=0, le=100, strict=True)
 
 @app.get('/health')
 def health():

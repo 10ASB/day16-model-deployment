@@ -28,5 +28,14 @@ class DeploymentTests(unittest.TestCase):
                 self.assertFalse(client.get('/health').json()['ready'])
 
 
+    def test_boolean_distance_is_not_a_kilometre_value(self):
+        with TestClient(practical.app) as client:
+            for value in (True, False, "5", None):
+                with self.subTest(value=value):
+                    response = client.post('/predict', json={'distance': value})
+                    self.assertEqual(response.status_code, 422)
+                    self.assertEqual(response.json()['detail'][0]['loc'][-1], 'distance')
+
+
 if __name__ == '__main__':
     unittest.main()
